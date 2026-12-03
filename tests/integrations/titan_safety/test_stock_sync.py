@@ -49,6 +49,7 @@ def config() -> TitanSafetyConfig:
             "/home/wbysltd/SupplierStockFeeds/TitanSafety/processed/"
         ),
         file_name_prefix="TITAN_STOCK_",
+        file_name_filter="",
         imap_host="imap.gmail.com",
         imap_port=993,
         imap_username="x",
@@ -288,6 +289,56 @@ def test_sync_ignores_non_xlsx_files(config: TitanSafetyConfig) -> None:
     assert summary.filename is None
     assert summary.ok
     assert bp.post_calls == []
+
+
+def test_sync_filters_to_files_matching_name_filter(
+    config: TitanSafetyConfig,
+) -> None:
+    # Titan send two xlsx attachments per message (a stock list and a
+    # separate container tracking file). When a filter is set, only files
+    # whose name contains it get picked up.
+    sohlist_xlsx = _xlsx_bytes([HEADER, ("TC01-03", "Quest", 35)])
+    containers_xlsx = _xlsx_bytes(
+        [("totally", "different", "schema"), ("x", "y", "z")]
+    )
+    sftp = FakeSftp(
+        {
+            "/home/wbysltd/SupplierStockFeeds/TitanSafety/TITAN_STOCK_20261203094904-TITAN_CONTAINERS.xlsx": containers_xlsx,
+            "/home/wbysltd/SupplierStockFeeds/TitanSafety/TITAN_STOCK_20261203094904-SOHList_-_2026-11-26.xlsx": sohlist_xlsx,
+        }
+    )
+    bp = FakeBrightpearl(
+        sku_to_pid={"TC01-3": 900}, warehouse_stock={900: 0}
+    )
+    filtered = TitanSafetyConfig(
+        **{**config.__dict__, "file_name_filter": "SOHList"}
+    )
+
+    summary = run_stock_sync(bp, sftp, filtered, now=_now)
+
+    assert summary.ok
+    assert summary.filename and "SOHList" in summary.filename
+    assert len(summary.changed) == 1
+    assert summary.changed[0].sku == "TC01-3"
+
+
+def test_sync_filter_match_is_case_insensitive(
+    config: TitanSafetyConfig,
+) -> None:
+    xlsx = _xlsx_bytes([HEADER, ("TC01-03", "Quest", 35)])
+    path = "/home/wbysltd/SupplierStockFeeds/TitanSafety/TITAN_STOCK_20261203094904-sohlist.xlsx"
+    sftp = FakeSftp({path: xlsx})
+    bp = FakeBrightpearl(
+        sku_to_pid={"TC01-3": 900}, warehouse_stock={900: 0}
+    )
+    filtered = TitanSafetyConfig(
+        **{**config.__dict__, "file_name_filter": "SOHList"}
+    )
+
+    summary = run_stock_sync(bp, sftp, filtered, now=_now)
+
+    assert summary.ok
+    assert summary.filename and "sohlist" in summary.filename.lower()
 
 
 def test_sync_reports_run_failure_on_bad_xlsx(

@@ -213,14 +213,23 @@ def _apply(
 def _pick_latest_feed_file(
     sftp: SftpClient, config: TitanSafetyConfig
 ) -> str | None:
+    """Return the newest stock XLSX on SFTP.
+
+    Titan occasionally email a second attachment (container tracking)
+    on the same message, which the poller also saves. We filter to just
+    the stock-on-hand file by substring match on ``SOHList`` so the sync
+    only ever picks the right workbook. Match is case-insensitive.
+    """
     try:
         entries = sftp.list_dir(config.stock_remote_path)
     except FileNotFoundError:
         return None
+    pattern = config.file_name_filter.lower()
     candidates = sorted(
         name
         for name in entries
         if name.lower().endswith(_XLSX_EXTENSIONS)
+        and (not pattern or pattern in name.lower())
     )
     return candidates[-1] if candidates else None
 
