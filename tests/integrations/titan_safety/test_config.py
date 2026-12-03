@@ -26,6 +26,7 @@ def test_from_env_reads_required_vars() -> None:
         "/home/wbysltd/SupplierStockFeeds/TitanSafety/processed/"
     )
     assert cfg.file_name_prefix == "TITAN_STOCK_"
+    assert cfg.file_name_filter == "SOHList"
     assert cfg.currency_code == "GBP"
     assert cfg.imap_host == "imap.gmail.com"
     assert cfg.imap_port == 993
@@ -40,6 +41,7 @@ def test_from_env_honours_optional_overrides() -> None:
     env["TITAN_SAFETY_CURRENCY_CODE"] = "EUR"
     env["TITAN_SAFETY_STOCK_PROCESSED_PATH"] = "/archive/titan/"
     env["TITAN_SAFETY_FILE_NAME_PREFIX"] = "T_"
+    env["TITAN_SAFETY_FILE_NAME_FILTER"] = "stock"
     env["TITAN_SAFETY_IMAP_PORT"] = "1993"
     env["TITAN_SAFETY_IMAP_FOLDER"] = "Titan"
     env["TITAN_SAFETY_IMAP_SENDER_FILTER"] = "@titansafety.com"
@@ -47,6 +49,7 @@ def test_from_env_honours_optional_overrides() -> None:
     assert cfg.currency_code == "EUR"
     assert cfg.stock_processed_path == "/archive/titan/"
     assert cfg.file_name_prefix == "T_"
+    assert cfg.file_name_filter == "stock"
     assert cfg.imap_port == 1993
     assert cfg.imap_folder == "Titan"
     assert cfg.imap_sender_filter == "@titansafety.com"

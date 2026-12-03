@@ -24,6 +24,7 @@ def config() -> TitanSafetyConfig:
             "/home/wbysltd/SupplierStockFeeds/TitanSafety/processed/"
         ),
         file_name_prefix="TITAN_STOCK_",
+        file_name_filter="",
         imap_host="imap.gmail.com",
         imap_port=993,
         imap_username="wbysstockfeed@gmail.com",

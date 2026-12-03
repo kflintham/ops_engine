@@ -39,6 +39,13 @@ class TitanSafetyConfig:
     stock_processed_path: str
     file_name_prefix: str
 
+    # Substring match (case-insensitive) that a saved xlsx must contain
+    # for the sync to pick it. Titan email two attachments per message
+    # -- the stock list (filename contains "SOHList") and a container
+    # tracking file we don't want to process. Leave empty to consider
+    # every xlsx.
+    file_name_filter: str
+
     # Gmail IMAP ---------------------------------------------------------
     imap_host: str
     imap_port: int
@@ -101,6 +108,9 @@ class TitanSafetyConfig:
         file_prefix = (
             env.get(f"{_ENV_PREFIX}_FILE_NAME_PREFIX") or "TITAN_STOCK_"
         )
+        file_filter = (
+            env.get(f"{_ENV_PREFIX}_FILE_NAME_FILTER") or "SOHList"
+        )
 
         imap_port_raw = env.get(f"{_IMAP_ENV_PREFIX}_PORT") or "993"
         try:
@@ -121,6 +131,7 @@ class TitanSafetyConfig:
             stock_remote_path=stock_path,
             stock_processed_path=processed_path,
             file_name_prefix=file_prefix,
+            file_name_filter=file_filter,
             imap_host=imap_host,
             imap_port=imap_port,
             imap_username=imap_username,
